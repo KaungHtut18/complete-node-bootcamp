@@ -1,8 +1,15 @@
 const dotenv = require('dotenv');
 const mongoose = require('mongoose');
-const Tour = require(`${__dirname}/models/tourModel.js`);
 
 dotenv.config({ path: `${__dirname}/config.env` });
+const app = require(`${__dirname}/app`);
+
+process.on('uncaughtException', (err) => {
+  console.log(err.name, err.message);
+  console.log('Uncaught Exception occured shutting down');
+
+  process.exit(1);
+});
 
 const DB = process.env.DATABASE.replace(
   '<PASSWORD>',
@@ -18,20 +25,19 @@ mongoose
   .then(() => {
     console.log('DB connection successful');
   });
-const app = require(`${__dirname}/app`);
+
 //console.log(process.env);
-
-const testTour = new Tour({
-  name: 'The forest hiker',
-  rating: 4.7,
-  price: 497,
-});
-
-testTour
-  .save()
-  .then((doc) => console.log(doc))
-  .catch((error) => console.log('Error: ', error));
 
 const port = process.env.PORT || 3000;
 //4)START SERVER
-app.listen(port, () => console.log(`App is listening on port ${port}`));
+const server = app.listen(port, () =>
+  console.log(`App is listening on port ${port}`),
+);
+
+process.on('unhandledRejection', (err) => {
+  console.log(err.name, err.message);
+  console.log('Unhandled Rejection occured shutting down');
+  server.close(() => {
+    process.exit(1);
+  });
+});
