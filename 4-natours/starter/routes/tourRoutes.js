@@ -1,4 +1,5 @@
 const authController = require('../controllers/authController');
+const reviewRouter = require('./reviewRoutes');
 
 const express = require('express');
 const {
@@ -14,14 +15,20 @@ const router = express.Router();
 
 router.route('/tour-stats').get(getTourStats);
 
+router.use('/:tourId/reviews', reviewRouter);
+
 router
   .route('/top-5-cheap')
   .get(tourControllers.aliasTopTour, tourControllers.getAllTours);
 
 router
   .route('/')
-  .get(authController.protect, tourControllers.getAllTours)
-  .post(tourControllers.createTour)
+  .get(tourControllers.getAllTours)
+  .post(
+    authController.protect,
+    authController.restrictTo('admin', 'lead-guide'),
+    tourControllers.createTour,
+  )
   .patch();
 
 router
@@ -34,6 +41,17 @@ router
     tourControllers.deleteTour,
   );
 
-router.route('/monthly-plan/:year').get(getMonthlyPlan);
+router
+  .route('/monthly-plan/:year')
+  .get(
+    authController.protect,
+    authController.restrictTo('admin', 'lead-guide', 'guide'),
+    getMonthlyPlan,
+  );
 
+router
+  .route('/tours-within/:distance/center/:latlng/unit/:unit')
+  .get(tourControllers.getToursWithin);
 module.exports = router;
+
+router.route('/distances/:latlng/unit/:unit').get(tourControllers.getDistances);
